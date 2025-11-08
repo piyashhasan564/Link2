@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Panel</title>
+    
+    <style>
+        :root {
+            --primary-color: #0a2540; --secondary-color: #f0f4f8; --accent-color: #4b7bec;
+            --text-color: #333; --light-text-color: #fff; --border-color: #ddd;
+            --success-color: #28a745; --pending-color: #ffc107; --danger-color: #dc3545;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--secondary-color); color: var(--text-color); line-height: 1.6; }
+        
+        #auth-view { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .auth-container { background-color: #fff; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        .auth-container h2 { text-align: center; color: var(--primary-color); margin-bottom: 20px; }
+        .auth-container .form-group { margin-bottom: 15px; }
+        .auth-container .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .auth-container button { flex: 1; padding: 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; font-weight: bold; }
+        .auth-container a { color: var(--accent-color); cursor: pointer; }
+        .hidden { display: none; }
+
+        #panel-view { display: none; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        .header { background-color: var(--primary-color); color: var(--light-text-color); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-radius: 8px; }
+        .header h1 { font-size: 1.5rem; }
+        .notification-icon { position: relative; cursor: pointer; font-size: 1.8rem; }
+        .notification-badge { position: absolute; top: -5px; right: -10px; background-color: var(--danger-color); color: white; border-radius: 50%; padding: 2px 6px; font-size: 0.7rem; font-weight: bold; }
+        .main-layout { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+        .menu {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .menu button { 
+            width: auto;
+            padding: 12px 20px;
+            margin-bottom: 0;
+            border: none; 
+            background-color: var(--secondary-color); 
+            color: var(--primary-color); 
+            text-align: left; 
+            cursor: pointer; 
+            border-radius: 5px; 
+            font-size: 1rem; 
+            font-weight: bold; 
+            transition: background-color 0.3s, color 0.3s; 
+        }
+        .menu button:hover, .menu button.active { background-color: var(--accent-color); color: var(--light-text-color); }
+        .content { flex-grow: 1; background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .view { display: none; }
+        .view.active { display: block; }
+        h2 { color: var(--primary-color); margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; }
+        .card { background: #ffffff; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+        .info-grid { display: grid; grid-template-columns: 150px 1fr; gap: 10px; font-size: 1.1rem; align-items: center; }
+        .info-grid strong { color: var(--primary-color); }
+        .footer-dev { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: center; font-weight: bold; }
+        .contact-us-btn { color: var(--accent-color); cursor: pointer; text-decoration: underline; }
+        .balance-display { background-color: var(--primary-color); color: var(--light-text-color); padding: 30px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+        .balance-display h3 { font-size: 1.2rem; opacity: 0.8; }
+        .balance-display p { font-size: 2.5rem; font-weight: bold; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .data-table th, .data-table td { padding: 12px 15px; border: 1px solid var(--border-color); text-align: left; }
+        .data-table thead { background-color: var(--secondary-color); font-weight: bold; }
+        .status-pending { color: #8a6d3b; background-color: #fcf8e3; padding: 5px 10px; border-radius: 15px; font-weight: bold; text-align: center; }
+        .status-success { color: #155724; background-color: #d4edda; padding: 5px 10px; border-radius: 15px; font-weight: bold; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); font-size: 1rem; }
+        .btn { display: inline-block; padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; font-weight: bold; transition: background-color 0.3s; }
+        .btn-primary { background-color: var(--accent-color); color: var(--light-text-color); }
+        .btn-primary:hover { background-color: #3a63be; }
+        .btn-danger { background-color: var(--danger-color); color: var(--light-text-color); }
+        .link-box { display: flex; gap: 10px; }
+        .link-box input { flex-grow: 1; background-color: #f4f4f4; }
+        .popup-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .popup-content { background-color: #fff; padding: 30px; border-radius: 8px; width: 90%; max-width: 500px; text-align: center; }
+        .popup-content h3 { margin-bottom: 20px; }
+        .popup-content .btn { margin: 10px; width: 80%; }
+        .popup-overlay.active { display: flex; }
+
+        /* === নতুন পপআপ স্টাইলের জন্য CSS কোড === */
+        #notification-list-content {
+            margin-top: 20px;
+            margin-bottom: 20px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        .notification-list-item {
+            background-color: var(--secondary-color);
+            padding: 12px 15px;
+            border-radius: 5px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: var(--primary-color);
+            transition: background-color 0.3s, color 0.3s;
+            text-align: left;
+        }
+        .notification-list-item:hover {
+            background-color: var(--accent-color);
+            color: var(--light-text-color);
+        }
+        .notepad-style {
+            text-align: left;
+            background-color: #fffff0;
+            border: 1px solid #ccc;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        .notepad-style h3 {
+            background-color: var(--primary-color);
+            color: var(--light-text-color);
+            padding: 15px;
+            margin: -30px -30px 20px -30px;
+            border-radius: 8px 8px 0 0;
+        }
+        .notepad-style p {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            min-height: 100px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div id="auth-view">
+        <div class="auth-container">
+            <div id="login-form">
+                <h2>Login</h2>
+                <div class="form-group"><label for="login-email">Email</label><input type="email" id="login-email" required></div>
+                <div class="form-group"><label for="login-password">Password</label><input type="password" id="login-password" required></div>
+                <div class="btn-group"><button id="login-btn" class="btn-primary">Login</button></div>
+                <p style="text-align:center; margin-top:15px;">No account? <a id="show-register">Register here</a></p>
+            </div>
+            <div id="register-form" class="hidden">
+                <h2>Register</h2>
+                <div class="form-group"><label for="reg-name">Name</label><input type="text" id="reg-name" required></div>
+                <div class="form-group"><label for="reg-number">Number</label><input type="text" id="reg-number" required></div>
+                <div class="form-group"><label for="reg-email">Email</label><input type="email" id="reg-email" required></div>
+                <div class="form-group"><label for="reg-password">Password</label><input type="password" id="reg-password" required></div>
+                <div class="form-group"><label for="reg-address">Address</label><input type="text" id="reg-address" required></div>
+                <div class="btn-group"><button id="register-btn" class="btn-primary">Create Account</button></div>
+                <p style="text-align:center; margin-top:15px;">Have an account? <a id="show-login">Login here</a></p>
+            </div>
+        </div>
+    </div>
+    <div id="panel-view">
+        <div class="container">
+            <header class="header"><h1>Header Name</h1><div class="notification-icon" id="notification-bell">🔔<span class="notification-badge" id="notification-count">0</span></div></header>
+            <div class="main-layout">
+                <nav class="menu">
+                    <button class="menu-btn active" data-view="profile">Profile</button>
+                    <button class="menu-btn" data-view="balance">Balance</button>
+                    <button class="menu-btn" data-view="withdrawal">Withdrawal</button>
+                    <button class="menu-btn" data-view="my-link">My Link</button>
+                    <button id="logout-btn" class="btn-danger">Logout</button>
+                </nav>
+                <main class="content">
+                    <div id="profile-view" class="view active">
+                        <h2>My Profile</h2>
+                        <div class="card"><div class="info-grid"><strong>User ID:</strong> <span id="profile-userid">...</span><strong>Name:</strong> <span id="profile-name">...</span><strong>Number:</strong> <span id="profile-number">...</span><strong>Email:</strong> <span id="profile-email">...</span><strong>Address:</strong> <span id="profile-address">...</span></div></div>
+                        <div class="footer-dev"><p>Developer by 🌟 PIYASH 🌟</p><p>Of PARVEZZ Group</p><p class="contact-us-btn" id="contact-btn">Contact Us</p></div>
+                    </div>
+                    <div id="balance-view" class="view">
+                        <h2>Balance</h2>
+                        <div class="balance-display"><h3>Current Balance</h3><p id="current-balance">৳ 0.00</p></div>
+                        <h3>Balance History</h3><table class="data-table"><thead><tr><th>#</th><th>Date</th><th>Amount</th><th>Type</th></tr></thead><tbody id="balance-history-table"></tbody></table>
+                    </div>
+                    <div id="withdrawal-view" class="view">
+                        <h2>Withdrawal</h2>
+                        <div class="card">
+                            <h3>Request Withdrawal</h3>
+                            <form id="withdrawal-form">
+                                <div class="form-group"><label for="withdrawal-method">Withdrawal Method</label><select id="withdrawal-method" required><option value="">-- Select --</option><option value="Bkash">Bkash</option><option value="Nagad">Nagad</option><option value="Bank">Bank</option></select></div>
+                                <div id="account-number-group" class="form-group hidden"><label for="account-number" id="account-number-label"></label><input type="text" id="account-number" required></div>
+                                <div id="bank-details" class="hidden">
+                                    <div class="form-group"><label for="bank-name">Bank Name</label><select id="bank-name"><option value="Islami Bank">Islami Bank</option><option value="Dutch Bangla Bank">Dutch Bangla Bank</option></select></div>
+                                    <div class="form-group"><label for="holder-name">Bank Holder Name</label><input type="text" id="holder-name"></div>
+                                    <div class="form-group"><label for="bank-account-number">Bank Account Number</label><input type="text" id="bank-account-number"></div>
+                                </div>
+                                <div class="form-group"><label for="amount">Amount</label><input type="number" id="amount" placeholder="Enter amount" required></div>
+                                <button type="submit" class="btn btn-primary">Submit</button>
+                            </form>
+                        </div>
+                        <h3>Withdrawal History</h3><table class="data-table"><thead><tr><th>#</th><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody id="withdrawal-history-table"></tbody></table>
+                    </div>
+                    <div id="my-link-view" class="view">
+                        <h2>My Link</h2>
+                        <div class="card"><p>Admin provided link:</p><div class="link-box"><input type="text" id="my-link-input" readonly><button id="copy-link-btn" class="btn btn-primary">Copy</button></div></div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === পরিবর্তিত পপআপ কোড শুরু === -->
+    <div id="contact-popup" class="popup-overlay"><div class="popup-content"><h3>Contact Developer</h3><a href="https://www.facebook.com/share/179MJNf8Gc/" target="_blank"><button class="btn btn-primary">Facebook</button></a><a href="https://t.me/piyashhasanph564" target="_blank"><button class="btn btn-primary">Telegram</button></a><a href="https://wa.link/gr55he" target="_blank"><button class="btn btn-primary">WhatsApp</button></a><button id="close-contact-popup-btn" class="btn btn-danger">Close</button></div></div>
+    
+    <div id="notification-list-popup" class="popup-overlay">
+        <div class="popup-content">
+            <h3>All Notifications</h3>
+            <div id="notification-list-content">
+                <!-- জাভাস্ক্রিপ্ট দিয়ে এখানে শিরোনামগুলো যোগ করা হবে -->
+            </div>
+            <button id="close-list-popup-btn" class="btn btn-danger">Close</button>
+        </div>
+    </div>
+
+    <div id="notification-detail-popup" class="popup-overlay">
+        <div class="popup-content notepad-style">
+            <h3 id="notification-detail-title"></h3>
+            <p id="notification-detail-message"></p>
+            <button id="close-detail-popup-btn" class="btn btn-danger">Close</button>
+        </div>
+    </div>
+    <!-- === পরিবর্তিত পপআপ কোড শেষ === -->
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script>
+     const firebaseConfig = {
+      apiKey: "AIzaSyBlFgqgReEm6HPA-xivRWf64lezsPOoWdo",
+      authDomain: "link-35649.firebaseapp.com",
+      databaseURL: "https://link-35649-default-rtdb.firebaseio.com",
+      projectId: "link-35649",
+      storageBucket: "link-35649.firebasestorage.app",
+      messagingSenderId: "276177028294",
+      appId: "1:276177028294:web:2e4ab9a2e16fdad29e03c7"
+    };
+        
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        let currentUser = null;
+        let unsubscribeUser, unsubscribeWithdrawals, unsubscribeNotifications;
+
+        const authView = document.getElementById('auth-view');
+        const panelView = document.getElementById('panel-view');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                if (!userDoc.exists) { auth.signOut(); return; }
+                const userData = userDoc.data();
+                if (userData.status === 'approved') {
+                    currentUser = user;
+                    authView.style.display = 'none';
+                    panelView.style.display = 'block';
+                    initializePanel(user.uid);
+                } else {
+                    alert('Your account is pending approval from an admin. Please wait.');
+                    auth.signOut();
+                }
+            } else {
+                currentUser = null;
+                authView.style.display = 'flex';
+                panelView.style.display = 'none';
+                if (unsubscribeUser) unsubscribeUser();
+                if (unsubscribeWithdrawals) unsubscribeWithdrawals();
+                if (unsubscribeNotifications) unsubscribeNotifications();
+            }
+        });
+
+        document.getElementById('show-register').addEventListener('click', () => {
+            loginForm.classList.add('hidden'); registerForm.classList.remove('hidden');
+        });
+        document.getElementById('show-login').addEventListener('click', () => {
+            registerForm.classList.add('hidden'); loginForm.classList.remove('hidden');
+        });
+
+        document.getElementById('register-btn').addEventListener('click', () => {
+            const name = document.getElementById('reg-name').value;
+            const number = document.getElementById('reg-number').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-password').value;
+            const address = document.getElementById('reg-address').value;
+            if (!name || !number || !email || !pass || !address) return alert("Please fill all fields.");
+            auth.createUserWithEmailAndPassword(email, pass)
+                .then(cred => {
+                    const randomUserId = Math.floor(10000 + Math.random() * 90000).toString();
+                    return db.collection('users').doc(cred.user.uid).set({
+                        uid: cred.user.uid, userId: randomUserId, name, number, email, address,
+                        balance: 0, totalWithdrawal: 0, status: 'pending', myLink: '',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                })
+                .then(() => {
+                    alert("Registration successful! An admin will approve your account soon.");
+                    registerForm.classList.add('hidden'); loginForm.classList.remove('hidden');
+                })
+                .catch(err => alert(err.message));
+        });
+
+        document.getElementById('login-btn').addEventListener('click', () => {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            auth.signInWithEmailAndPassword(email, pass).catch(err => alert(err.message));
+        });
+
+        function initializePanel(uid) {
+            setupNavigation(); setupPopups();
+            loadUserData(uid); loadWithdrawalHistory(uid); loadNotifications(uid);
+            setupWithdrawalForm(uid);
+        }
+        
+        function loadUserData(uid) {
+            unsubscribeUser = db.collection('users').doc(uid).onSnapshot(doc => {
+                const data = doc.data();
+                if (!data) return;
+                document.getElementById('profile-userid').textContent = data.userId;
+                document.getElementById('profile-name').textContent = data.name;
+                document.getElementById('profile-number').textContent = data.number;
+                document.getElementById('profile-email').textContent = data.email;
+                document.getElementById('profile-address').textContent = data.address;
+                document.getElementById('current-balance').textContent = `৳ ${data.balance.toFixed(2)}`;
+                document.getElementById('my-link-input').value = data.myLink || '                    NO LINK PROVIDE';
+            });
+        }
+        function loadWithdrawalHistory(uid) {
+            unsubscribeWithdrawals = db.collection('withdrawals').where('uid', '==', uid).orderBy('requestedAt', 'desc')
+                .onSnapshot(snapshot => {
+                    const tableBody = document.getElementById('withdrawal-history-table');
+                    let html = '', count = 1;
+                    snapshot.forEach(doc => {
+                        const req = doc.data();
+                        const date = req.requestedAt ? req.requestedAt.toDate().toLocaleDateString('en-GB') : 'Processing...';
+                        const statusClass = req.status === 'success' ? 'status-success' : 'status-pending';
+                        html += `<tr><td>${count++}</td><td>${date}</td><td>${req.method}</td><td>৳ ${req.amount}</td><td><span class="${statusClass}">${req.status}</span></td></tr>`;
+                    });
+                    tableBody.innerHTML = html;
+                });
+        }
+        
+        // === পরিবর্তিত জাভাস্ক্রিপ্ট ফাংশন শুরু ===
+        function loadNotifications(uid) {
+            const notificationCountBadge = document.getElementById('notification-count');
+            const listPopup = document.getElementById('notification-list-popup');
+            const listContent = document.getElementById('notification-list-content');
+            const detailPopup = document.getElementById('notification-detail-popup');
+            const detailTitle = document.getElementById('notification-detail-title');
+            const detailMessage = document.getElementById('notification-detail-message');
+
+            unsubscribeNotifications = db.collection('notifications')
+                .orderBy('createdAt', 'desc')
+                .limit(10)
+                .onSnapshot(snapshot => {
+                    
+                    if (snapshot.size > 0) {
+                        notificationCountBadge.textContent = snapshot.size;
+                        notificationCountBadge.style.display = 'block';
+                    } else {
+                        notificationCountBadge.style.display = 'none';
+                    }
+                    
+                    listContent.innerHTML = '';
+
+                    if (snapshot.empty) {
+                        listContent.innerHTML = '<p>No new notifications.</p>';
+                        return;
+                    }
+
+                    snapshot.forEach(doc => {
+                        const notifData = doc.data();
+
+                        const titleItem = document.createElement('div');
+                        titleItem.className = 'notification-list-item';
+                        titleItem.textContent = notifData.title;
+
+                        titleItem.addEventListener('click', () => {
+                            detailTitle.textContent = notifData.title;
+                            detailMessage.textContent = notifData.message;
+                            
+                            listPopup.classList.remove('active');
+                            detailPopup.classList.add('active');
+                        });
+
+                        listContent.appendChild(titleItem);
+                    });
+                });
+        }
+        
+        function setupWithdrawalForm(uid) {
+            const form = document.getElementById('withdrawal-form');
+            const methodSelect = document.getElementById('withdrawal-method');
+            const accNumGroup = document.getElementById('account-number-group');
+            const accNumLabel = document.getElementById('account-number-label');
+            const bankDetails = document.getElementById('bank-details');
+            methodSelect.onchange = () => {
+                const method = methodSelect.value;
+                accNumGroup.classList.toggle('hidden', method !== 'Bkash' && method !== 'Nagad');
+                bankDetails.classList.toggle('hidden', method !== 'Bank');
+                if (method === 'Bkash' || method === 'Nagad') {
+                    accNumLabel.textContent = `Enter Your ${method} Number`;
+                }
+            };
+            form.onsubmit = async (e) => {
+                e.preventDefault();
+                const amount = parseFloat(document.getElementById('amount').value);
+                const method = methodSelect.value;
+                let accountDetails = {};
+                if (method === 'Bank') {
+                    accountDetails = {
+                        bankName: document.getElementById('bank-name').value,
+                        holderName: document.getElementById('holder-name').value,
+                        accountNumber: document.getElementById('bank-account-number').value
+                    };
+                } else {
+                    accountDetails = { number: document.getElementById('account-number').value };
+                }
+                const userDoc = await db.collection('users').doc(uid).get();
+                if (amount > userDoc.data().balance) return alert("Insufficient balance.");
+                await db.collection('withdrawals').add({
+                    uid, userId: userDoc.data().userId, name: userDoc.data().name,
+                    amount, method, accountDetails, status: 'pending',
+                    requestedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                alert('Withdrawal request submitted!');
+                form.reset();
+                bankDetails.classList.add('hidden');
+                accNumGroup.classList.add('hidden');
+            };
+        }
+        function setupNavigation() {
+            const menuButtons = document.querySelectorAll('.menu .menu-btn');
+            const views = document.querySelectorAll('.view');
+            menuButtons.forEach(btn => {
+                btn.onclick = () => {
+                    menuButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const viewId = btn.dataset.view;
+                    views.forEach(view => view.classList.toggle('active', view.id === `${viewId}-view`));
+                };
+            });
+        }
+        
+        function setupPopups() {
+            const contactPopup = document.getElementById('contact-popup');
+            const notificationBell = document.getElementById('notification-bell');
+            const listPopup = document.getElementById('notification-list-popup');
+            const detailPopup = document.getElementById('notification-detail-popup');
+
+            document.getElementById('contact-btn').onclick = () => contactPopup.classList.add('active');
+            document.getElementById('close-contact-popup-btn').onclick = () => contactPopup.classList.remove('active');
+
+            notificationBell.onclick = () => {
+                listPopup.classList.add('active');
+                document.getElementById('notification-count').textContent = '0';
+                document.getElementById('notification-count').style.display = 'none';
+            };
+            
+            document.getElementById('close-list-popup-btn').onclick = () => listPopup.classList.remove('active');
+            
+            document.getElementById('close-detail-popup-btn').onclick = () => detailPopup.classList.remove('active');
+        }
+        // === পরিবর্তিত জাভাস্ক্রিপ্ট ফাংশন শেষ ===
+        
+        document.getElementById('copy-link-btn').addEventListener('click', () => {
+            navigator.clipboard.writeText(document.getElementById('my-link-input').value)
+                .then(() => alert('Link copied!'));
+        });
+        document.getElementById('logout-btn').addEventListener('click', () => auth.signOut());
+    </script>
+</body>
+</html>
